@@ -1,0 +1,55 @@
+name: CI - Tests Automatizados
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Ejecutar tests con pytest
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Mostrar versiones instaladas
+        run: |
+          python --version
+          pip list
+
+      - name: Ejecutar tests con pytest y generar reporte HTML
+        run: |
+          pytest tests/ \
+            --html=reports/report.html \
+            --self-contained-html \
+            --cov=app \
+            --cov-report=term-missing \
+            --cov-report=html:reports/coverage \
+            -v
+
+      - name: Subir reporte HTML como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report
+          path: reports/
+          retention-days: 30
+
+      - name: Resumen final
+        if: success()
+        run: echo "Pipeline finalizado correctamente. Todos los tests pasaron."
